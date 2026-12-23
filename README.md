@@ -71,7 +71,7 @@ Blocking leaderboard uploads has no setting.
 
 - Your hitbox stays upright while prone or sliding.
 - You have no first-person legs, so the kick borrows an enemy's leg.
-- A dive or jump kick at 0.1x speed takes a long time to play out.
+- Clipping can occur during dives and slides
 
 ## Building from source
 
