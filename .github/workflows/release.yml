@@ -1,0 +1,19 @@
+# Pushing a tag like v1.0.0 publishes MaxFear.zip with the notes in notes/<tag>.md.
+# The zip is built locally with build.ps1, because building needs the game's own files.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" MaxFear.zip \
+            --title "$GITHUB_REF_NAME" --notes-file "notes/$GITHUB_REF_NAME.md"
