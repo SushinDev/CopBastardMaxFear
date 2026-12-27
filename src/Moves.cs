@@ -41,19 +41,9 @@ namespace MaxFear
             SlideSeconds = config.Bind("Slide", "Seconds", 0.9f, "How long a slide lasts.");
             SlideDrop = config.Bind("Slide", "CameraDrop", 0.8f, "How far the view sinks, metres.");
 
-            if (jumpEnabled || slideEnabled)
-                foreach (var patch in new[] { typeof(MovementStep), typeof(SlideCamera), typeof(DiveFromJump), typeof(BlockOldBindings) })
+            if (jumpEnabled || slideEnabled || DiveFeature.Enabled.Value)
+                foreach (var patch in new[] { typeof(MovementStep), typeof(SlideCamera), typeof(BlockOldBindings) })
                     harmony.CreateClassProcessor(patch).Patch();
-        }
-
-        private static bool Diving
-        {
-            get
-            {
-                if (player == null) return false;
-                var dive = player.GetAbility<Dive>();
-                return dive != null && dive.IsActive;
-            }
         }
 
         internal static void Update()
@@ -64,11 +54,15 @@ namespace MaxFear
                 input = Object.FindObjectOfType<RebindablePlayerInput>();
                 if (input != null) player = input.GetComponent<UltimateCharacterLocomotion>();
                 Jumping = Sliding = false;
+                DiveFeature.Stop();
             }
             Keys.MoveBulletTime();
             if (player == null || Time.timeScale <= 0f) return;
 
-            if (Diving) Jumping = Sliding = false;
+            if (!player.Alive) DiveFeature.Stop();
+            else if (DiveFeature.TryStart(player.transform, input.GetAxisRaw("Vertical"))) Jumping = Sliding = false;
+
+            if (DiveFeature.Active) { }
             else if (Keys.Pressed(Keys.Jump) && !Jumping && player.Grounded)
             {
                 Sliding = false;
@@ -84,7 +78,7 @@ namespace MaxFear
                 slideDirection = velocity.normalized;
             }
 
-            HideBody(hideBody && (Sliding || Diving));
+            HideBody(hideBody && (Sliding || DiveFeature.Active));
 
             float target = Sliding ? SlideDrop.Value : 0f;
             drop = Mathf.MoveTowards(drop, target, 4f * Time.deltaTime);
@@ -123,7 +117,20 @@ namespace MaxFear
             Vector3 flat = Vector3.ProjectOnPlane(move, up);
             float vertical = Vector3.Dot(move, up);
 
-            if (Jumping)
+            if (DiveFeature.Active)
+            {
+                if (DiveFeature.Airborne)
+                {
+                    // As for a jump: our arc replaces gravity and the pull towards the floor.
+                    gravity = 0f;
+                    stickToGround = stick;
+                    stick = false;
+                    restoreStick = true;
+                }
+                DiveFeature.Step(player, dt, ref move);
+                flat = Vector3.ProjectOnPlane(move, up);
+            }
+            else if (Jumping)
             {
                 time += dt;
                 float next = launch * time - 0.5f * Gravity.Value * time * time;
@@ -161,7 +168,7 @@ namespace MaxFear
             }
 
             velocity = flat / dt;
-            if (!Jumping && !Sliding && player.Grounded && !Diving)
+            if (!Jumping && !Sliding && !DiveFeature.Active && player.Grounded)
                 topSpeed = Mathf.Max(topSpeed, Mathf.Min(velocity.magnitude, 8f));
         }
 
@@ -184,16 +191,6 @@ namespace MaxFear
             }
         }
 
-        // The game only lets you dive from the ground; allow it out of a jump too.
-        [HarmonyPatch(typeof(Dive), "CanStartAbility")]
-        private static class DiveFromJump
-        {
-            private static void Postfix(Dive __instance, ref bool __result)
-            {
-                if (!__result && Jumping && __instance.CooldownRemaining <= 0f) __result = true;
-            }
-        }
-
         // The bullet time key does not change speed, and the slide key on the move slides instead of crouching.
         [HarmonyPatch(typeof(Ability), "CanStartAbility")]
         private static class BlockOldBindings
@@ -202,7 +199,7 @@ namespace MaxFear
             {
                 if (!__result) return;
                 if (__instance is SpeedChange && jumpEnabled && Keys.Held("BulletTime")) __result = false;
-                if (__instance is HeightChange && (Sliding || (Keys.Held(Keys.Slide) && velocity.magnitude > 1f)))
+                if (__instance is HeightChange && (Sliding || DiveFeature.Active || (Keys.Held(Keys.Slide) && velocity.magnitude > 1f)))
                     __result = false;
             }
         }

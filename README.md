@@ -29,13 +29,14 @@ Delete `BepInEx\plugins\MaxFear`. To remove BepInEx too, delete the `BepInEx` fo
 
 | Feature | Default control | Effect |
 |---|---|---|
-| Dive | Q / E | A long leap with a rolling camera. You land on the floor; hold the key to stay down. |
-| Dive slow motion | | 0.1x speed while in the air. |
+| Dive | Q / E | A long leap with a rolling camera. Hold forward or back to dive that way. You land on the floor; hold the key to stay down. |
+| Dive slow motion | | Same speed as regular slow motion, while in the air. Press the slow motion key to cancel it mid-dive. |
 | Jump | Space | 1 metre, with some air control. You can dive out of it. |
 | Slide | Left Ctrl while moving | A short slide with a low view. Ctrl while still crouches as usual. |
 | Melee | V | A gun strike with impact sound, camera kick and bodies thrown back on a kill. |
 | Kick | V during a jump or slide | 100 damage, longer reach, harder shove. |
-| Slow motion fire rate | | Guns fire twice as fast in slow motion. |
+| Slow motion fire rate | | Guns fire twice as fast in slow motion, on top of the game's own speed-up. |
+| Louder enemy gunshots | | Enemy shots are easier to hear, especially from a distance. |
 
 The game's slow motion moves to **Left Shift**. Jump, Slide and Melee / Kick appear in the game's
 controls menu, where you can rebind them. Keyboard only for now.
@@ -52,9 +53,10 @@ To turn a feature off, set `Enabled = false` in its section:
 
 | Section | Turns off |
 |---|---|
-| `[Dive]` | The longer dive (you get the game's own dodge) |
-| `[DiveSlowMotion]` | 0.1x dive speed (you get the game's own) |
+| `[Dive]` | The mod's dive (you get the game's own dive) |
+| `[DiveSlowMotion]` | Dives at regular slow motion speed (you get the game's own dive speed) |
 | `[SlowMotionFireRate]` | Faster firing in slow motion |
+| `[EnemyGunshots]` | Louder enemy gunshots |
 | `[Jump]` | Jumping, and the move of slow motion to Left Shift |
 | `[Slide]` | Sliding |
 | `[Melee]` | The gun strike |
@@ -86,6 +88,12 @@ This builds `MaxFear.zip` and installs the plugin. From another location, add
 
 ## Changelog
 
+- **v1.0.1:**
+  - Works with the current game update. v1.0.0 fails to load on it.
+  - The dive is rebuilt: Q / E, plus forward and back.
+  - Dives use regular slow motion speed instead of 0.1x.
+  - The slow motion key cancels slow motion mid-dive.
+  - Enemy gunshots are louder.
 - **v1.0.0:** first release.
 
 ## AI disclosure
